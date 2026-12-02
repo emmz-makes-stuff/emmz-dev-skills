@@ -24,8 +24,10 @@ resumes.
 
 ## Locating the change
 
-1. If the user named a change, use `openspec/changes/<name>/`.
-2. Otherwise `openspec list --json`: exactly one active change → use it; several → ask which; none → say
+1. If the user named a change (or an issue, `#<n>`: the change whose `.github.json` names it), use
+   `openspec/changes/<name>/`.
+2. If the current branch is `change/<n>-<name>` (or `change/<name>`), use that change.
+3. Otherwise `openspec list --json`: exactly one active change → use it; several → ask which; none → say
    so and stop.
 
 ## Reading (resuming)
@@ -49,7 +51,7 @@ unticked task in `tasks.md`. `/emmz:pickup` does the full resume (cross-check, p
    ```markdown
    # <Short title>
 
-   <!-- Section: 3 · Tasks: 3.1–3.4 · Base: a1b2c3d -->   (whichever apply; omit the line otherwise)
+   <!-- Issue: #42 · Section: 3 · Tasks: 3.1–3.4 · Base: a1b2c3d -->   (whichever apply; omit the line otherwise)
 
    <The body — terse. What happened, what was decided and WHY, what was rejected,
    questions asked and answers given, gate exit lines quoted verbatim.>
@@ -66,6 +68,8 @@ Create the `devlog/` folder on first use.
 
 ## When to write one
 
+- **Started** (`started`, written by `/emmz:start`) — the issue, branch and PR; anything folded in or
+  split off; decisions from the propose conversation that aren't in the artifacts.
 - **Section start** (optional for small sections) — the base commit (`git rev-parse --short HEAD`) and
   the plan. The base is the scope for the section's self-review.
 - **Decision** — any non-obvious choice: what, why, the alternatives rejected.
@@ -74,9 +78,17 @@ Create the `devlog/` folder on first use.
   gate exit lines (`GATES_EXIT:0`). Written *before* the section commit so it lands in it. The user
   is expected to clear the context after it, so a cold session must be able to resume from this note
   alone. Its `## Next` carries whatever the session knows that the repo doesn't.
+- **Filed or linked an issue** — a follow-up, tech-debt or request issue, or a blocker: its number
+  (`owner/repo#n` if it's in another repo) and why. Often part of a decision or stopped note, not a note
+  of its own.
+- **Response or answer received** — values from another repo's response, or an answer to a question
+  asked there, copied in full. The issue is not the record; this note is.
 - **Stopped** — exactly what blocked and the question pending. The state must be resumable from this
   note alone; the session may die before the answer arrives.
-- **Change done** — the whole-change review outcome and anything parked for a later change.
+- **Claude review** (`review-claude`, written by `/emmz:finish`) — how many findings, a one-line verdict,
+  the PR link.
+- **Change done** — the whole-change review outcome, what was fixed, deferred or dropped (with issue
+  numbers), and anything parked for a later change.
 
 ## Rules
 
@@ -86,5 +98,7 @@ Create the `devlog/` folder on first use.
 - **Reasons, not just actions.** A decision without its why is a wasted note.
 - **Terse.** Don't restate `tasks.md`; don't narrate routine work.
 - **Quote gate exit lines**, never paraphrase a result as "tests pass".
+- **Issue numbers, not just links.** Write `#42` or `owner/repo#12`, so the note still makes sense if
+  GitHub isn't to hand.
 - **Legacy `DEVLOG.md`.** A change that already has a single `DEVLOG.md` keeps it as history; write
   new notes to `devlog/` and never convert the old file.
