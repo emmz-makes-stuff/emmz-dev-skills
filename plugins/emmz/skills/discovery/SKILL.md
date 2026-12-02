@@ -61,5 +61,6 @@ No tech choices go in it, except constraints confirmed as fixed.
 
 ## Next step
 
-> Requirements captured in `docs/DISCOVERY.md`. Next: **`/emmz:architecture`** to decide the tech and propose the first change,
-> then **`/emmz:setup`** to add the Makefile gates and workflow section to `CLAUDE.md`.
+> Requirements captured in `docs/DISCOVERY.md`. Next: **`/emmz:architecture`** to decide the tech,
+> then **`/emmz:setup`** to put the repo on GitHub and add the gates and workflow, then **`/emmz:start`**
+> for the first change.

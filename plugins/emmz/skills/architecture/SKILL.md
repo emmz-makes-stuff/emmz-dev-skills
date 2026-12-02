@@ -1,21 +1,28 @@
 ---
 name: architecture
-description: Turn captured requirements into technology decisions — platform, language(s), frameworks/libraries, datastore, hosting, tooling, the exact build/test/format/lint gate commands, and the dependency log (docs/dependencies.md: every SDK, CLI and login the project needs) — opinionated but evidence-backed, then hand off to openspec-propose. Use after discovery/openspec-explore: "decide the stack", "make the architecture decisions", "choose platform/language/framework", "start the proposal". Needs captured requirements and undecided tech; if there are none, run /emmz:discovery first.
+description: Turn captured requirements into technology decisions — platform, language(s), frameworks/libraries, datastore, hosting, tooling, the exact build/test/format/lint gate commands, and the dependency log (docs/dependencies.md: every SDK, CLI and login the project needs) — opinionated but evidence-backed, recorded in docs/ARCHITECTURE.md, then hand off to /emmz:setup and /emmz:start. Use after discovery/openspec-explore: "decide the stack", "make the architecture decisions", "choose platform/language/framework". Needs captured requirements and undecided tech; if there are none, run /emmz:discovery first. Also runs mid-change, in a scoped mode, when a change needs a framework, library, tool, SDK, service or login the project doesn't have yet: the build loop stops on it, or /emmz:start finds one in design.md. That decision is logged, added to docs/dependencies.md and make deps, and posted as an architect comment on the change's GitHub issue.
 ---
 
 # Architecture — deciding the how
 
 Discovery gathered *what* while deciding nothing about *how*. Now make those deferred calls with the
-user, each one argued from the requirements rather than picked by habit, then hand off to
-`openspec-propose` to shape the change.
+user, each one argued from the requirements rather than picked by habit, and record them in
+`docs/ARCHITECTURE.md`: the project's one place for "what have we already decided". Setup reads its gate
+commands from there, and every change's proposal treats it as binding.
+
+Two modes:
+- **Greenfield**: the stack is still open. The preconditions and procedure below.
+- **Mid-change**: one change needs one new thing. See [Mid-change mode](#mid-change-mode).
 
 ## Preconditions
 
 1. `openspec/` exists. If not → `openspec init` first.
 2. Requirements have been captured (`docs/DISCOVERY.md` from discovery, or `openspec-explore`). If not →
    `/emmz:discovery`.
-3. The tech is still open (no populated `design.md ## Decisions` or ADRs covering it). If it's already
-   decided → go straight to `openspec-propose` / `openspec-apply-change`.
+3. The tech is still open (no `docs/ARCHITECTURE.md`, `design.md ## Decisions` or ADRs covering it). If
+   it's already decided → `/emmz:setup` if the repo isn't set up, else `/emmz:start`. A repo whose decisions
+   live only in older changes' `design.md` files can have them gathered into `docs/ARCHITECTURE.md` here,
+   without re-deciding anything.
 
 ## Stance
 
@@ -37,7 +44,7 @@ user, each one argued from the requirements rather than picked by habit, then ha
 4. **Settle the gate commands** (below).
 5. **Log the dependencies** (below).
 6. **Record** (below).
-7. **Hand off to `openspec-propose`** — the decisions become the change's binding constraints.
+7. **Hand off to `/emmz:setup`**, then `/emmz:start` for the first change.
 
 ## Gate commands — no stack is decided until these are
 
@@ -85,14 +92,74 @@ row a still-used tool depends on.
 
 ## Recording
 
-- **`design.md ## Decisions`** — every decision: the choice, why, alternatives rejected. Include the gate
-  commands verbatim, one line per stack per gate.
+- **`docs/ARCHITECTURE.md`** — every decision: the choice, why (tracing to `docs/DISCOVERY.md`),
+  alternatives rejected. The gate commands verbatim, in a table setup reads. If the file exists, update
+  it; never drop a decision still in force (a reversed one is struck through, with a pointer to what
+  replaced it).
+
+  ```markdown
+  # Architecture
+
+  <!-- Maintained by /emmz:architecture. Binding on every change; read by /emmz:setup. -->
+
+  ## Decisions
+
+  ### Platform
+  **Choice:** … **Why:** … **Rejected:** …
+
+  ### Language / Framework / Datastore / Hosting / Tooling
+  …
+
+  ## Gates
+
+  | Stack | Gate | Command |
+  |---|---|---|
+  | — | build | `dotnet build --nologo` |
+  | — | format | `dotnet format --verify-no-changes` |
+  | web | build | `npm --prefix web run build` |
+
+  ## Later decisions
+
+  - 2026-12-02 · <thing> · <one line: what and why> · change `<name>` (#42) · `devlog/<file>`
+  ```
 - **ADRs** for the foundational, hard-to-reverse calls only (platform, primary language, core framework,
   datastore, hosting model): `docs/adrs/ADR-NNNN-<slug>.md`, or the repo's existing convention. Don't
   write one per library.
 
+## Mid-change mode
+
+A change in flight needs something new: a framework, library, tool, SDK, service or login that isn't in
+`docs/dependencies.md`. The build loop stops on it, or `/emmz:start` finds one in `design.md`. Decide that one
+thing with the user, in the same stance as above, then make the repo and the issue record it.
+
+1. **Frame it.** The change and its issue, the section and task that need it, and what it's needed for. Read the
+   project's existing decisions first: `docs/ARCHITECTURE.md`, this change's `design.md ## Decisions`, the ADRs,
+   and `docs/dependencies.md`. A new thing should fit them, or say plainly what it changes.
+2. **Decide.** Credible options, including "do without" (a few lines of our own code, or something already in the
+   project). Check the claims that matter for a new dependency: maintained, licence, size, and whether it fits
+   the stack's version. Recommend one; push back once if the user leans elsewhere, then record their call.
+3. **Record it in the repo:**
+   - a decision devlog note (`/emmz:devlog`, slug `decision-<thing>`): what, why, the alternatives rejected, and
+     the user's call if it differed from your recommendation;
+   - the change's `design.md ## Decisions`: one line, since it's now a binding constraint on the rest of the
+     change;
+   - `docs/ARCHITECTURE.md ## Later decisions`: one line, so later changes see it; plus the `## Gates`
+     table if a gate command changes;
+   - an ADR only if it's foundational (a new datastore, a new framework at the core), as in greenfield;
+   - a `docs/dependencies.md` row, and its line in the `Makefile`'s `deps` target. If it changes a gate
+     command, update that target too.
+4. **Check the machine.** Run `make deps`. Offer to install what's missing; hand any login to the user as
+   `! <cmd>`.
+5. **Back to the loop.** All of this lands in the current section's commit (or, from `/emmz:start`, its next
+   commit); don't make a commit just for it. Carry on with the task that needed it.
+6. **The architect comment**, once that commit is pushed (the section loop's push step, or the end of
+   `/emmz:start`), so its link to the devlog note works. `/emmz:github` → Lifecycle and architect comments:
+   posts the decision on the change's issue and adds the `architecture` label. No approval is needed on the
+   issue: the decision was already made with the user. Note "architect comment pending" in the decision note's
+   `## Next`, so a session cleared before the push still posts it.
+
 ## Next step
 
-> Tech decided, dependencies logged, and the change proposed. Next: **`/emmz:setup`** to verify the
-> dependencies and add the Makefile gates and the workflow section to `CLAUDE.md`, then **`/openspec-apply-change`**
-> to build it.
+> Tech decided in `docs/ARCHITECTURE.md`, dependencies logged. Next: **`/emmz:setup`** to verify the
+> dependencies, put the repo on GitHub, and add the Makefile gates and the workflow section to `CLAUDE.md`.
+> Then **`/emmz:start`** for the first change.

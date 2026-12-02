@@ -85,8 +85,9 @@ chore: migrate from dmons to emmz
 
 ## Step 6 — Hand off
 
-> dmons removed. Next: **`/emmz:setup`** to verify dependencies, merge the Makefile, and add the
-> `## OpenSpec workflow` section to `CLAUDE.md`.
+> dmons removed. Next: **`/emmz:setup`** to verify dependencies, put the repo on GitHub if it isn't
+> already, merge the Makefile, and add the `## OpenSpec workflow` section to `CLAUDE.md`. In-flight
+> changes get their issue and draft PR the next time `/emmz:pickup` resumes them.
 >
 > If the dmons plugin is installed at user level, remove it yourself with
 > `/plugin uninstall dmons@dmon-dev`.

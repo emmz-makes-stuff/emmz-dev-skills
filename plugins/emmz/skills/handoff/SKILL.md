@@ -1,6 +1,6 @@
 ---
 name: handoff
-description: Run just before /clear, /compact, or quitting `claude`. Checks that an OpenSpec change can be resumed cold by /emmz:pickup — the newest devlog note's "## Next" is the real resume point, tasks.md matches what landed, nothing that only lives in this conversation is lost, and uncommitted, unpushed or background work is accounted for — writes a handoff devlog note if anything is missing, then says plainly whether it is safe to exit. Use when the user runs /handoff, says they're wrapping up, clearing context, ending the session or starting fresh, and at the section loop's hand-off step.
+description: Run just before /clear, /compact, or quitting `claude`. Checks that an OpenSpec change can be resumed cold by /emmz:pickup — the newest devlog note's "## Next" is the real resume point, tasks.md matches what landed, nothing that only lives in this conversation is lost, and uncommitted or background work is accounted for — writes a handoff devlog note if anything is missing, commits it, pushes the change branch, syncs the issue's task mirror, then says plainly whether it is safe to exit. Use when the user runs /handoff, says they're wrapping up, clearing context, ending the session or starting fresh, and at the section loop's hand-off step.
 ---
 
 # Handoff: make the next session's pickup work
@@ -10,6 +10,10 @@ check: **could a fresh session, with none of this conversation, pick this up cor
 
 Fix gaps by writing to the repo (a devlog note, a tick), not by explaining them to the user. Anything that is
 only in the conversation is lost the moment the context goes.
+
+**Handoff always pushes.** A resume point that's only on this machine is half a handoff: the branch on GitHub, the
+issue's task mirror and its `## Next` must tell the truth too. Unpushed work blocks "safe to exit". GitHub operations
+follow `/emmz:github`.
 
 ## 1. Orient
 
@@ -21,7 +25,8 @@ git rev-list --count @{upstream}..HEAD 2>/dev/null   # unpushed commits; fails i
 ls openspec/changes/ 2>/dev/null | grep -v '^archive$'
 ```
 
-- Find the change as `/emmz:pickup` does: the `change/<name>` branch, else the one this session worked on, else
+- Find the change as `/emmz:pickup` does: the `change/<n>-<name>` (or `change/<name>`) branch, else the one this
+  session worked on, else
   ask. With several in flight, check each one this session touched.
 - No `openspec/changes/` and a clean tree: say there is nothing to hand off, and that it is safe to exit. Stop.
 - No active change but a dirty tree: skip to step 4 and report the uncommitted files.
@@ -34,7 +39,7 @@ ls openspec/changes/ 2>/dev/null | grep -v '^archive$'
 ## 3. Check it
 
 **`## Next` is current.** This is the most important check. It must name the real next step: the next section
-and its first task, the whole-change review, `/openspec-archive-change`, or the question being waited on. It must not point
+and its first task, `/emmz:finish` (which works out its own stage), or the question being waited on. It must not point
 at something this session already finished.
 
 **Nothing lives only in the conversation.** Go back over the session for:
@@ -59,7 +64,8 @@ drift. Tick only what you can show has landed, and never tick work in a section 
 
 **Other loose ends.**
 
-- Unpushed commits: report the branch and count. Don't push unless the user asks.
+- Unpushed commits: step 5 pushes them. Only the change's own branch is pushed; unpushed commits on any other
+  branch are reported, never pushed.
 - Background tasks, shells or monitors this session started: a fresh session can't reach them. Name each one, and
   say what it was doing and where its output goes. Stop it, or record it in the note, with the user's say-so.
 - Section-done note missing its gate exit lines, or the section's base commit: add them to the handoff note if this
@@ -86,7 +92,21 @@ gotchas, uncommitted files and their state, background work. Terse.>
 
 If the newest note already covers everything, don't write one. A redundant note is noise.
 
-## 5. Report
+## 5. Commit the note, push, sync
+
+1. **Commit the handoff note on its own**, if one was written: stage only that file, plus `.github.json` if it
+   has changed (`git add openspec/changes/<name>/devlog/<file> openspec/changes/<name>/.github.json`), and commit as
+   `docs(<name>): handoff note`. Part-built section work
+   stays uncommitted: the section loop commits a section once, when it's done. That work lives only on this machine,
+   so the report says so.
+2. **Push** the change branch (`git push`, or `git push -u origin <branch>` if it has no upstream). If the push is
+   rejected (the remote moved on), don't force it, rebase or merge: report it as outstanding. If the push
+   carried code (anything outside `openspec/`) and the PR has the approval label, clear it (`/emmz:github` →
+   Pull request → Clear approval) and say so.
+3. **Sync the task mirror** on the issue, so its `## Next` matches the newest note. No `.github.json` (a 0.1 change):
+   skip this, and say `/emmz:pickup` will offer to link it.
+
+## 6. Report
 
 ```
 ## Handoff
@@ -95,13 +115,16 @@ Change:   <name> on <branch>
 Resume:   <the ## Next a fresh session will read: first line>
 Note:     <written: devlog/<file>  |  newest note already current>
 Tasks:    N/M ticked <, drift: …>
-Tree:     <clean | uncommitted: … (recorded in <note>)>
-Pushed:   <yes | N commits unpushed on <branch>>
+Tree:     <clean | uncommitted, this machine only: … (recorded in <note>)>
+Pushed:   <yes, <branch> at <sha> | ⚠️ rejected: …>
+Mirror:   <synced on #<n> | no issue linked>
 Running:  <nothing | …>
 
 ✅ Safe to /clear. Next session: /emmz:pickup
 ```
 
+With uncommitted section work, add: `Resume on this machine: the part-built section isn't on GitHub.`
+
 Or end with `⚠️ Not safe to exit yet: <what's outstanding>`. Say it plainly when it isn't safe: for example a
-running background task with unrecorded output, a question the user hasn't answered that isn't in a note yet, or
-a gap you couldn't close.
+rejected push, a running background task with unrecorded output, a question the user hasn't answered that isn't in
+a note yet, or a gap you couldn't close.

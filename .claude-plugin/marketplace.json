@@ -1,7 +1,7 @@
 {
   "name": "emmz-dev-skills",
-  "version": "0.1.7",
-  "description": "Claude Code skills for OpenSpec-driven development — a lean successor to dmon-dev.",
+  "version": "0.2.0",
+  "description": "Claude Code skills for OpenSpec-driven development tracked on GitHub — a lean successor to dmon-dev.",
   "license": "MIT",
   "owner": {
     "name": "emmz",
@@ -10,14 +10,27 @@
   "plugins": [
     {
       "name": "emmz",
-      "version": "0.1.7",
-      "description": "Lean OpenSpec workflow: greenfield discovery, architecture decisions, a Makefile gate surface plus a CLAUDE.md build loop (no subagents, no hooks), a timestamped devlog folder per change, a migration off dmons, a /clear-pickup command and tool, and a context-usage meter that nudges past 40% and 50%.",
+      "version": "0.2.0",
+      "description": "OpenSpec workflow tracked on GitHub: every change is one issue and one PR (start, task mirror, Claude review threads, approved-label sign-off, archive; you merge), follow-up/tech-debt/request issues across your repos, greenfield discovery and architecture, a Makefile gate surface plus a CLAUDE.md build loop, a timestamped devlog folder per change, a migration off dmons, a /clear-pickup command and tool, and a context-usage meter.",
       "source": "./plugins/emmz",
       "author": {
         "name": "emmz",
         "email": "rendle@gmail.com"
       },
-      "keywords": ["openspec", "workflow", "devlog", "discovery", "architecture", "makefile", "gates", "context", "hooks"],
+      "keywords": [
+        "openspec",
+        "workflow",
+        "github",
+        "issues",
+        "pull-requests",
+        "devlog",
+        "discovery",
+        "architecture",
+        "makefile",
+        "gates",
+        "context",
+        "hooks"
+      ],
       "category": "development"
     }
   ]
